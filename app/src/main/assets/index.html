@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>휴식 타이머</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 체육관 벽시계처럼 단단하고 짧게
+   IDEA: 운동 루틴표 — 일별 칸 안에 종목 버튼
+   PICTURE: 상단 작은 원판 링 타이머 + 아래 일별 패널
+   COLOUR/TYPE: 범퍼 플레이트 빨강, 고무 바닥 차콜, 분필 흰색 / Bebas Neue 숫자 + Plex Sans KR
+   LAYOUT: 상단 고정 타이머 바, 왼쪽 세로 요일 라벨 + 오른쪽 종목 그리드 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#16171a);--card:light-dark(#fff,#202226);--ink:light-dark(#18191c,#f1efe9);--mut:light-dark(#6b6a66,#9a9890);--red:#e2412b;--line:light-dark(#d9d4cb,#33353a);--ring:light-dark(#e8e4dc,#2a2c31);--pan:light-dark(#ebe7e0,#1d1f23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.app{max-width:720px;margin:0 auto;padding:0 14px 40px}
+.top{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0;border-bottom:1px solid var(--line)}
+.bar{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.dial{position:relative;width:96px;aspect-ratio:1}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.t{position:absolute;inset:0;display:grid;place-content:center;font:34px/1 "Bebas Neue",sans-serif;font-variant-numeric:tabular-nums}
+.done .t{color:var(--red)}
+.ex{font-weight:700;font-size:16px;line-height:1.3}
+.ctl{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.c{min-height:44px;padding:0 12px;border-radius:22px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:14px}
+.c.main{background:var(--red);color:#fff;border-color:var(--red);min-width:84px}
+.day{display:grid;grid-template-columns:44px 1fr;margin-top:14px;border:1.5px solid var(--line);border-radius:14px;background:var(--pan);overflow:hidden}
+.lab{writing-mode:vertical-rl;text-orientation:upright;display:grid;place-content:center;font-weight:700;font-size:17px;letter-spacing:4px;background:var(--card);border-right:1.5px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;padding:10px}
+.p{min-height:56px;padding:8px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);text-align:left;font-weight:600;font-size:15px;line-height:1.3}
+.p em{display:block;font-style:normal;font:17px/1.1 "Bebas Neue",sans-serif;color:var(--mut);margin-top:2px}
+.p.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.p.on em{color:var(--red)}
+.warm .p{min-height:48px}
+body.ring{animation:blink 1.2s ease-in-out infinite}
+body.ring .top{animation:blink 1.2s ease-in-out infinite;border-color:transparent}
+.top{box-shadow:0 6px 12px -8px rgba(0,0,0,.35)}
+body.ring .top .t,body.ring .top .ex{color:#fff}
+#ok{display:none;background:#fff;color:#111;border-color:#fff;min-width:120px}
+body.ring #ok{display:inline-block}
+body.ring #pp,body.ring #minus,body.ring #plus{display:none}
+.perm{display:none;margin-top:12px;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--red);font-size:14px}
+.perm button{display:block;margin-top:8px}
+@keyframes blink{0%,100%{background:#b3261b}50%{background:#000}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top" id="top">
+    <div class="bar">
+      <div class="dial">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--ring)" stroke-width="14"/>
+          <circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="var(--red)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="0"/>
+        </svg>
+        <div class="t" id="t">0:00</div>
+      </div>
+      <div>
+        <div class="ex" id="ex">종목을 누르면 휴식 시작</div>
+        <div class="ctl">
+          <button class="c" id="minus">−15</button>
+          <button class="c main" id="pp">시작</button>
+          <button class="c" id="plus">+15</button>
+          <button class="c" id="ok">확인</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="perm" id="perm">다른 앱 위에 타이머를 띄우려면 권한이 필요함<button class="c main" id="permbtn">권한 켜기</button></div>
+  <div id="list"></div>
+</div><script>
+{
+const REST={"벤치프레스":150,"로우":150,"랫풀다운":150,"레그프레스":150,"불가리안 스플릿 스쿼트":150,"데드리프트":120,"인클라인":90,"머신 숄더프레스":90,"플라이":90,"레그컬":90,"레그익스텐션":90,"어덕터":90,"어브덕터":90,"사레레":60,"페이스풀":60,"암/해머컬":60,"푸시다운":60,"오버헤드 익스텐션":60,"카프레이즈":60,"바이시클 메뉴버":45,"싯업":45};
+const DAYS=[
+ ["가슴",["바이시클 메뉴버","벤치프레스","인클라인","머신 숄더프레스","플라이","사레레","오버헤드 익스텐션","싯업"]],
+ ["등",["데드리프트","랫풀다운","로우","페이스풀","암/해머컬","푸시다운"]],
+ ["하체",["레그프레스","카프레이즈","불가리안 스플릿 스쿼트","레그익스텐션","레그컬","어덕터","어브덕터","사레레"]],
+ ["워밍업",["워밍업 30초","워밍업 1분"]]
+];
+REST["워밍업 30초"]=30;REST["워밍업 1분"]=60;
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const $=id=>document.getElementById(id);
+const C=314.16;
+let total=0,end=0,left=0,run=false,cur=null,raf=0,ac=null;
+
+$("list").innerHTML=DAYS.map(([d,ex],di)=>`<section class="day${d==="워밍업"?" warm":""}"><div class="lab">${d}</div><div class="grid">${ex.map(n=>`<button class="p" data-k="${di}:${n}" data-s="${REST[n]}">${n}<em>${fmt(REST[n])}</em></button>`).join("")}</div></section>`).join("");
+
+function paint(){
+  $("t").textContent=fmt(left);
+  $("arc").setAttribute("stroke-dashoffset",total?C*(1-left/total):0);
+  $("pp").textContent=run?"정지":(left>0&&left<total?"계속":"시작");
+  document.querySelectorAll(".p").forEach(b=>b.classList.toggle("on",b.dataset.k===cur));
+}
+function tick(){left=(end-Date.now())/1000;if(left<=0){left=0;run=false;finish();paint();return}paint();raf=requestAnimationFrame(tick)}
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+let snd=null;
+// 위잉위잉: 부드러운 사인파 + 느린 음높이 흔들림 + 볼륨 물결, 확인 전까지 반복
+function wail(){
+  try{audio();const t=ac.currentTime;
+    const o=ac.createOscillator(),lfo=ac.createOscillator(),ld=ac.createGain(),g=ac.createGain(),am=ac.createOscillator(),ad=ac.createGain(),f=ac.createBiquadFilter();
+    o.type="sine";o.frequency.value=440;
+    lfo.frequency.value=1.2;ld.gain.value=70;lfo.connect(ld);ld.connect(o.frequency);
+    am.frequency.value=1.2;ad.gain.value=.06;am.connect(ad);ad.connect(g.gain);
+    f.type="lowpass";f.frequency.value=1200;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+1.5);
+    o.connect(f);f.connect(g);g.connect(ac.destination);
+    o.start();lfo.start();am.start();snd={o,lfo,am,g};
+  }catch(e){}
+}
+function stopWail(){if(!snd)return;try{const t=ac.currentTime;snd.g.gain.cancelScheduledValues(t);snd.g.gain.setValueAtTime(snd.g.gain.value,t);snd.g.gain.linearRampToValueAtTime(0,t+.2);[snd.o,snd.lfo,snd.am].forEach(x=>x.stop(t+.25))}catch(e){}snd=null}
+function finish(){document.body.classList.add("ring");wail();$("ok").focus()}
+const A=window.Android;
+$("ok").addEventListener("click",()=>{if(A){A.ok();return}stopWail();document.body.classList.remove("ring")});
+function start(){if(left<=0)return;audio();$("top").classList.remove("done");end=Date.now()+left*1000;run=true;cancelAnimationFrame(raf);tick()}
+function pause(){run=false;cancelAnimationFrame(raf);left=Math.max(0,(end-Date.now())/1000);paint()}
+
+$("list").addEventListener("click",e=>{const b=e.target.closest(".p");if(!b)return;cur=b.dataset.k;$("ex").textContent=cur.split(":")[1];
+  if(A){A.start(cur.split(":")[1],+b.dataset.s);return}total=left=+b.dataset.s;start()});
+$("pp").addEventListener("click",()=>{if(A){audio();A.toggle();return}if(run)pause();else{if(left<=0&&total)left=total;start();paint()}});
+const adj=d=>{if(A){A.adjust(d);return}if(run){end+=d*1000;total=Math.max(total+d,1)}else{left=Math.max(0,left+d);total=Math.max(total,left)}paint()};
+$("plus").addEventListener("click",()=>adj(15));
+$("minus").addEventListener("click",()=>adj(-15));
+if(A){
+  // 앱: 타이머 본체는 안드로이드 서비스, 화면은 상태만 표시
+  setInterval(()=>{try{const s=JSON.parse(A.state());left=s.left/1000;total=s.total/1000;run=s.run;
+    if(s.name){$("ex").textContent=s.name}
+    document.body.classList.toggle("ring",!!s.ring);paint()}catch(e){}},200);
+  window.onPerm=()=>{$("perm").style.display=A.canOverlay()?"none":"block"};
+  $("permbtn").addEventListener("click",()=>A.askOverlay());
+  onPerm();
+}
+paint();
+}
+</script>
+</body>
+</html>
