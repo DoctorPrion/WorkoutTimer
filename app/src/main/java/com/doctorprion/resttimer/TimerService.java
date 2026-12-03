@@ -82,9 +82,16 @@ public class TimerService extends Service {
         }
     }
 
+    // 확인: 알람만 끄고 같은 종목 휴식시간으로 다시 대기 → 떠있는 창 유지, ▶ 한 번이면 재시작
     static synchronized void ok() {
         ringing = false;
-        leftMs = 0;
+        leftMs = totalMs;
+    }
+
+    // ✕: 창 숨김. 멈춰 있는 상태면 타이머도 정리
+    static synchronized void close() {
+        overlayHidden = true;
+        if (!running) { ringing = false; leftMs = 0; }
     }
 
     static synchronized String state() {
@@ -248,7 +255,7 @@ public class TimerService extends Service {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
             startActivity(i);
         }));
-        ctrl.addView(btn("✕", v -> { overlayHidden = true; }));
+        ctrl.addView(btn("✕", v -> close()));
         root.addView(ctrl);
 
         bOk = new TextView(this);
@@ -323,7 +330,7 @@ public class TimerService extends Service {
         tvTime.setText((s / 60) + ":" + String.format("%02d", s % 60));
         tvName.setText(name);
         bPP.setText(running ? "❚❚" : "▶");
-        ctrl.setVisibility(expanded && !ringing ? View.VISIBLE : View.GONE);
+        ctrl.setVisibility((expanded || !running) && !ringing ? View.VISIBLE : View.GONE);
         bOk.setVisibility(ringing ? View.VISIBLE : View.GONE);
         if (ringing) {
             boolean red = (System.currentTimeMillis() / 600) % 2 == 0;
