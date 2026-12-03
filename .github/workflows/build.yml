@@ -1,5 +1,7 @@
 name: build-apk
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,3 +19,10 @@ jobs:
         with:
           name: rest-timer-apk
           path: app/build/outputs/apk/debug/*.apk
+      - name: Publish to Releases (latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk WorkoutTimer.apk
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest WorkoutTimer.apk -t "WorkoutTimer (latest)" -n "자동 빌드 ${{ github.sha }}"
