@@ -94,6 +94,10 @@ public class TimerService extends Service {
         if (!running) { ringing = false; leftMs = 0; }
     }
 
+    static synchronized boolean isActive() {
+        return running || ringing || leftMs > 0;
+    }
+
     static synchronized String state() {
         try {
             JSONObject o = new JSONObject();
@@ -126,6 +130,7 @@ public class TimerService extends Service {
     private float vol;
     private PowerManager.WakeLock wake;
     private int lastStartId;
+    private String widgetSig = "";
 
     @Override
     public void onCreate() {
@@ -162,6 +167,7 @@ public class TimerService extends Service {
         @Override
         public void run() {
             boolean active;
+            String sig;
             synchronized (TimerService.class) {
                 if (running && endAt - System.currentTimeMillis() <= 0) {
                     running = false;
@@ -170,6 +176,12 @@ public class TimerService extends Service {
                     overlayHidden = false;
                 }
                 active = running || ringing || leftMs > 0;
+                sig = running + "|" + ringing + "|" + (running ? endAt : leftMs) + "|" + totalMs + "|" + name;
+            }
+            // 상태가 바뀔 때만 홈 화면 위젯 갱신 (진행 중 숫자는 위젯 Chronometer가 스스로 셈)
+            if (!sig.equals(widgetSig)) {
+                widgetSig = sig;
+                TimerWidget.refresh(TimerService.this);
             }
             if (ringing && track == null) playSound();
             if (!ringing && track != null) stopSound();
@@ -404,6 +416,7 @@ public class TimerService extends Service {
         h.removeCallbacksAndMessages(null);
         stopSound();
         hideOverlay();
+        TimerWidget.refresh(this);
         if (wake != null && wake.isHeld()) wake.release();
         super.onDestroy();
     }

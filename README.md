@@ -24,6 +24,11 @@
   - 탭하면 −15 / ▶·❚❚ / +15 / 열기 / ✕ 펼침
   - 확인 후에도 같은 종목 휴식시간으로 대기 → ▶ 한 번이면 재시작
   - ✕: 창 닫기 (멈춘 상태면 타이머 종료, 알림도 사라짐)
+- 홈 화면 위젯 (4×2, 크기 조절 가능)
+  - 남은 시간·종목명 표시, −15 / ▶·❚❚ / +15
+  - 휴식 끝나면 빨간 배경 + 확인 버튼
+  - 시간·종목명 부분 탭 → 앱 열기. 아직 종목 선택 전이면 ▶도 앱 열기
+  - 추가: 홈 화면 길게 누르기 → 위젯 → 휴식 타이머
 - 타이머 본체는 포그라운드 서비스에서 동작 → 화면 꺼져도 계속 진행
 
 ## 휴식시간
@@ -50,6 +55,7 @@ app/src/main/
 ├─ assets/index.html          화면 (WebView). 종목 목록·휴식시간은 여기 DAYS / REST 상수
 ├─ java/.../MainActivity.java WebView + JS 브리지(Android.start/toggle/adjust/ok/state)
 ├─ java/.../TimerService.java 타이머 상태, 떠 있는 창, 알람 소리
+├─ java/.../TimerWidget.java  홈 화면 위젯 (res/layout/widget_timer.xml, res/xml/timer_widget_info.xml)
 └─ AndroidManifest.xml        SYSTEM_ALERT_WINDOW, 포그라운드 서비스(specialUse) 권한
 .github/workflows/build.yml   빌드 + Releases 업로드
 ```
