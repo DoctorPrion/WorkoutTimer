@@ -211,16 +211,17 @@ public class TimerService extends Service {
     private TextView btn(String t, View.OnClickListener l) {
         TextView b = new TextView(this);
         b.setText(t);
-        b.setTextColor(Color.WHITE);
-        b.setTextSize(15);
+        b.setTextColor(0xFFF0EFEA);
+        b.setTextSize(14);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setGravity(Gravity.CENTER);
         b.setMinWidth(px(44));
         b.setMinHeight(px(40));
         b.setPadding(px(8), 0, px(8), 0);
         GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(px(12));
-        d.setColor(0x33FFFFFF);
+        d.setCornerRadius(px(20));
+        d.setColor(0x00000000);
+        d.setStroke(px(1), 0xFF6A6A70);
         b.setBackground(d);
         b.setOnClickListener(l);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
@@ -235,18 +236,21 @@ public class TimerService extends Service {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(px(14), px(8), px(14), px(8));
         bg = new GradientDrawable();
-        bg.setCornerRadius(px(20));
-        bg.setStroke(px(1), 0x44FFFFFF);
+        bg.setCornerRadius(px(18));
+        bg.setStroke(px(1), 0xFF6A6A70);
         root.setBackground(bg);
 
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         tvTime = new TextView(this);
-        tvTime.setTextColor(Color.WHITE);
-        tvTime.setTextSize(28);
-        tvTime.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
+        tvTime.setTextColor(0xFFF0EFEA);
+        tvTime.setTextSize(32);
+        Typeface bebas;
+        try { bebas = Typeface.createFromAsset(getAssets(), "fonts/bebas-neue.ttf"); }
+        catch (Exception ex) { bebas = Typeface.create("sans-serif-condensed", Typeface.BOLD); }
+        tvTime.setTypeface(bebas);
         tvName = new TextView(this);
-        tvName.setTextColor(0xCCFFFFFF);
+        tvName.setTextColor(0xFF8B8A90);
         tvName.setTextSize(12);
         tvName.setSingleLine(true);
         tvName.setEllipsize(TextUtils.TruncateAt.END);
@@ -272,14 +276,14 @@ public class TimerService extends Service {
 
         bOk = new TextView(this);
         bOk.setText("확인");
-        bOk.setTextColor(0xFF111111);
+        bOk.setTextColor(0xFF121214);
         bOk.setTextSize(18);
         bOk.setTypeface(Typeface.DEFAULT_BOLD);
         bOk.setGravity(Gravity.CENTER);
         bOk.setMinHeight(px(48));
         GradientDrawable od = new GradientDrawable();
         od.setCornerRadius(px(24));
-        od.setColor(Color.WHITE);
+        od.setColor(0xFFF0EFEA);
         bOk.setBackground(od);
         LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-1, -2);
         op.topMargin = px(6);
@@ -348,7 +352,7 @@ public class TimerService extends Service {
             boolean red = (System.currentTimeMillis() / 600) % 2 == 0;
             bg.setColor(red ? 0xFFB3261B : 0xFF000000);
         } else {
-            bg.setColor(0xEE1D1F23);
+            bg.setColor(0xF2121214);
         }
     }
 
