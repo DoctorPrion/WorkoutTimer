@@ -47,6 +47,22 @@ body.ring #pp,body.ring #minus,body.ring #plus{display:none}
 .perm{display:none;margin-top:12px;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--red);font-size:14px}
 .perm button{display:block;margin-top:8px}
 @keyframes blink{0%,100%{background:#b3261b}50%{background:#000}}
+.ehead{display:flex;justify-content:flex-end;gap:6px;margin-top:12px}
+.c.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.editing .p:not(.add){border-style:dashed}
+.p.add{display:none;border-style:dashed;color:var(--mut);text-align:center}
+.editing .p.add{display:block}
+.md{position:fixed;inset:0;z-index:9;display:none;place-items:center;background:rgba(0,0,0,.5);padding:16px}
+.md.show{display:grid}
+.box{width:100%;max-width:340px;background:var(--card);border-radius:16px;padding:16px;border:1px solid var(--line)}
+.box h3{margin:0 0 10px;font-size:17px}
+.box label{display:block;font-size:13px;color:var(--mut);margin-top:10px}
+.box input{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:4px}
+.tm{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:end}
+.tm span{padding-bottom:10px;font-weight:700}
+.row{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.row .grow{flex:1}
+.c.del{color:var(--red);border-color:var(--red)}
 </style>
 </head>
 <body>
@@ -72,11 +88,19 @@ body.ring #pp,body.ring #minus,body.ring #plus{display:none}
     </div>
   </div>
   <div class="perm" id="perm">다른 앱 위에 타이머를 띄우려면 권한이 필요함<button class="c main" id="permbtn">권한 켜기</button></div>
+  <div class="ehead"><button class="c" id="reset" hidden>기본값 복원</button><button class="c" id="edit">편집</button></div>
   <div id="list"></div>
-</div><script>
+</div>
+<div class="md" id="md"><div class="box" role="dialog" aria-modal="true">
+  <h3 id="mdt">종목 편집</h3>
+  <label>종목 이름<input id="fn" maxlength="30"></label>
+  <label>휴식 시간</label>
+  <div class="tm"><input id="fm" type="number" min="0" max="59" inputmode="numeric" aria-label="분"><span>:</span><input id="fs" type="number" min="0" max="59" inputmode="numeric" aria-label="초"></div>
+  <div class="row"><button class="c del" id="fdel">삭제</button><span class="grow"></span><button class="c" id="fcancel">취소</button><button class="c main" id="fsave">저장</button></div>
+</div></div><script>
 {
 const REST={"벤치프레스":150,"로우":150,"랫풀다운":150,"레그프레스":150,"불가리안 스플릿 스쿼트":150,"데드리프트":120,"인클라인":90,"머신 숄더프레스":90,"플라이":90,"레그컬":90,"레그익스텐션":90,"어덕터":90,"어브덕터":90,"사레레":60,"페이스풀":60,"바벨컬":90,"바이시클 메뉴버 ":45,"푸시다운":90,"오버헤드 익스텐션":60,"카프레이즈":60,"바이시클 메뉴버":45,"싯업":45};
-const DAYS=[
+const DEF=[
  ["가슴",["바이시클 메뉴버","벤치프레스","인클라인","머신 숄더프레스","플라이","사레레","오버헤드 익스텐션","바이시클 메뉴버 "]],
  ["등",["데드리프트","랫풀다운","로우","페이스풀","바벨컬","푸시다운"]],
  ["하체",["레그프레스","카프레이즈","불가리안 스플릿 스쿼트","레그익스텐션","레그컬","어덕터","어브덕터","사레레"]],
@@ -88,7 +112,21 @@ const $=id=>document.getElementById(id);
 const C=314.16;
 let total=0,end=0,left=0,run=false,cur=null,raf=0,ac=null;
 
-$("list").innerHTML=DAYS.map(([d,ex],di)=>`<section class="day${d==="워밍업"?" warm":""}"><div class="lab">${d}</div><div class="grid">${ex.map(n=>`<button class="p" data-k="${di}:${n}" data-s="${REST[n]}">${n}<em>${fmt(REST[n])}</em></button>`).join("")}</div></section>`).join("");
+// 편집 가능한 루틴: [요일, [[이름, 초], ...]] — 기기에 저장
+const KEY="routine.v1";
+const fresh=()=>DEF.map(([d,ex])=>[d,ex.map(n=>[n.trim(),REST[n]])]);
+let DAYS;
+try{DAYS=JSON.parse(localStorage.getItem(KEY));if(!Array.isArray(DAYS))throw 0}catch(e){DAYS=fresh()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DAYS))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+let editing=false;
+function render(){
+  $("list").innerHTML=DAYS.map(([d,ex],di)=>`<section class="day${d==="워밍업"?" warm":""}"><div class="lab">${esc(d)}</div><div class="grid">${ex.map(([n,sec],i)=>`<button class="p" data-k="${di}:${i}" data-n="${esc(n)}" data-s="${sec}">${esc(n)}<em>${fmt(sec)}</em></button>`).join("")}<button class="p add" data-add="${di}">+ 종목 추가</button></div></section>`).join("");
+  document.body.classList.toggle("editing",editing);
+  $("edit").textContent=editing?"완료":"편집";$("edit").classList.toggle("on",editing);$("reset").hidden=!editing;
+  if(typeof paint==="function")paint();
+}
+render();
 
 function paint(){
   $("t").textContent=fmt(left);
@@ -119,8 +157,27 @@ $("ok").addEventListener("click",()=>{if(A){A.ok();return}stopWail();document.bo
 function start(){if(left<=0)return;audio();$("top").classList.remove("done");end=Date.now()+left*1000;run=true;cancelAnimationFrame(raf);tick()}
 function pause(){run=false;cancelAnimationFrame(raf);left=Math.max(0,(end-Date.now())/1000);paint()}
 
-$("list").addEventListener("click",e=>{const b=e.target.closest(".p");if(!b)return;cur=b.dataset.k;$("ex").textContent=cur.split(":")[1];
-  if(A){A.start(cur.split(":")[1],+b.dataset.s);return}total=left=+b.dataset.s;start()});
+$("list").addEventListener("click",e=>{const b=e.target.closest(".p");if(!b)return;
+  if(editing){if(b.dataset.add!=null)openEd(+b.dataset.add,-1);else{const[di,i]=b.dataset.k.split(":").map(Number);openEd(di,i)}return}
+  if(b.dataset.add!=null)return;
+  cur=b.dataset.k;$("ex").textContent=b.dataset.n;
+  if(A){A.start(b.dataset.n,+b.dataset.s);return}total=left=+b.dataset.s;start()});
+// 편집 창
+let ed=null;
+function openEd(di,i){ed={di,i};const it=i<0?["",60]:DAYS[di][1][i];
+  $("mdt").textContent=i<0?DAYS[di][0]+" — 종목 추가":"종목 편집";$("fn").value=it[0];$("fm").value=Math.floor(it[1]/60);$("fs").value=it[1]%60;
+  $("fdel").style.visibility=i<0?"hidden":"visible";$("md").classList.add("show");$("fn").focus()}
+const closeEd=()=>{$("md").classList.remove("show");ed=null};
+$("fsave").addEventListener("click",()=>{const n=$("fn").value.trim();if(!n){$("fn").focus();return}
+  const sec=Math.max(1,Math.min(3599,(parseInt($("fm").value)||0)*60+(parseInt($("fs").value)||0)));
+  const ex=DAYS[ed.di][1];if(ed.i<0)ex.push([n,sec]);else ex[ed.i]=[n,sec];save();closeEd();render()});
+$("fdel").addEventListener("click",()=>{const ex=DAYS[ed.di][1];ex.splice(ed.i,1);if(cur&&cur.startsWith(ed.di+":"))cur=null;save();closeEd();render()});
+$("fcancel").addEventListener("click",closeEd);
+$("md").addEventListener("click",e=>{if(e.target.id==="md")closeEd()});
+$("edit").addEventListener("click",()=>{editing=!editing;render()});
+// WebView는 confirm 창이 안 뜰 수 있어 두 번 눌러 확인
+let rArm=0;$("reset").addEventListener("click",()=>{if(Date.now()-rArm>3000){rArm=Date.now();$("reset").textContent="한 번 더 누르면 복원";setTimeout(()=>{$("reset").textContent="기본값 복원"},3000);return}
+  rArm=0;$("reset").textContent="기본값 복원";DAYS=fresh();cur=null;save();render()});
 $("pp").addEventListener("click",()=>{if(A){audio();A.toggle();return}if(run)pause();else{if(left<=0&&total)left=total;start();paint()}});
 const adj=d=>{if(A){A.adjust(d);return}if(run){end+=d*1000;total=Math.max(total+d,1)}else{left=Math.max(0,left+d);total=Math.max(total,left)}paint()};
 $("plus").addEventListener("click",()=>adj(15));
