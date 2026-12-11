@@ -7,7 +7,7 @@ android {
         minSdk 26
         targetSdk 34
         // CI 빌드 번호로 자동 증가 → 덮어쓰기 업데이트 가능
-        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '2').toInteger() + 100
+        versionCode = ((System.getenv('GITHUB_RUN_NUMBER') ?: '2') as int) + 100
         versionName '1.1'
     }
     // 고정 서명 키: CI에서 Secrets(KEYSTORE_B64, KEYSTORE_PASS)를 풀어 app/release.jks로 둠. 없으면 기본 디버그 서명
